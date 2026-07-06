@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="한자카드">
+  <title>한자 랜덤 카드</title>
+  <style>
+    :root {
+      --bg: #f7f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent2: #059669;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 760px;
+      min-height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+    }
+    .status {
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .card {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.07);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      min-height: 55vh;
+      text-align: center;
+    }
+    .hanja {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Apple SD Gothic Neo", serif;
+      font-size: clamp(42px, 15vw, 108px);
+      font-weight: 800;
+      line-height: 1.2;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .hint {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 15px;
+      min-height: 24px;
+      white-space: pre-line;
+    }
+    .reading {
+      margin-top: 18px;
+      color: var(--text);
+      font-size: clamp(22px, 5vw, 32px);
+      font-weight: 700;
+      min-height: 40px;
+      white-space: pre-line;
+      line-height: 1.5;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 16px;
+      padding: 15px 14px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    .secondary {
+      background: var(--accent2);
+      border-color: var(--accent2);
+      color: white;
+    }
+    .small {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    @media (max-width: 430px) {
+      body { padding: 12px; }
+      .card { border-radius: 22px; padding: 18px; min-height: 58vh; }
+      .buttons { grid-template-columns: 1fr; }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>한자 랜덤 카드</h1>
+      <div class="status" id="status"></div>
+    </header>
+
+    <main class="card" onclick="nextCard()">
+      <div class="hanja" id="hanja"></div>
+      <div class="hint" id="hint">화면 또는 [다음] 버튼을 누르세요</div>
+      <div class="reading" id="reading"></div>
+    </main>
+
+    <section class="buttons">
+      <button onclick="reshuffle()">다시 섞기</button>
+      <button class="secondary" onclick="readCard()">읽기</button>
+      <button class="primary" onclick="nextCard()">다음</button>
+    </section>
+
+    <div class="small" id="roundInfo"></div>
+  </div>
+
+<script>
+const ORIGINAL_LIST = [
+  { h: "漢字", r: "한자" },
+  { h: "漢文", r: "한문" },
+  { h: "姓名", r: "성명" },
+  { h: "新川中學校", r: "신천중학교" },
+  { h: "魚", r: "물고기 어" },
+  { h: "石", r: "돌 석" },
+  { h: "肉", r: "고기 육" },
+  { h: "讀書", r: "독서" },
+  { h: "來日", r: "내일" },
+  { h: "未安", r: "미안" },
+  { h: "只今", r: "지금" },
+  { h: "光合成", r: "광합성" },
+  { h: "大韓民國", r: "대한민국" },
+  { h: "入口", r: "입구" },
+  { h: "大門", r: "대문" },
+  { h: "自己自身", r: "자기 자신" },
+  { h: "人", r: "사람 인" },
+  { h: "入", r: "들 입" },
+  { h: "八", r: "여덟 팔" },
+  { h: "大", r: "클 대" },
+  { h: "太", r: "클 태" },
+  { h: "犬", r: "개 견" },
+  { h: "己", r: "몸 기" },
+  { h: "已", r: "이미 이" },
+  { h: "巳", r: "뱀 사" },
+
+  { h: "日", r: "날 일" },
+  { h: "月", r: "달 월" },
+  { h: "火", r: "불 화" },
+  { h: "水", r: "물 수" },
+  { h: "木", r: "나무 목" },
+  { h: "金", r: "쇠 금" },
+  { h: "土", r: "흙 토" },
+
+  { h: "牛", r: "소 우" },
+  { h: "羊", r: "양 양" },
+  { h: "馬", r: "말 마" },
+  { h: "鳥", r: "새 조" },
+
+  { h: "日月", r: "일월" },
+  { h: "山川", r: "산천" },
+  { h: "耳目", r: "이목" },
+  { h: "手足", r: "수족" },
+
+  { h: "一", r: "한 일" },
+  { h: "二", r: "두 이" },
+  { h: "三", r: "석 삼" },
+  { h: "四", r: "넉 사" },
+  { h: "五", r: "다섯 오" },
+  { h: "六", r: "여섯 육" },
+  { h: "七", r: "일곱 칠" },
+  { h: "八", r: "여덟 팔" },
+  { h: "九", r: "아홉 구" },
+  { h: "十", r: "열 십" },
+  { h: "百", r: "일백 백" },
+  { h: "千", r: "일천 천" },
+  { h: "萬", r: "일만 만" },
+
+  { h: "上下", r: "상하" },
+  { h: "本末", r: "본말" },
+  { h: "左右", r: "좌우" },
+  { h: "內外", r: "내외" },
+  { h: "東西南北", r: "동서남북" },
+
+  { h: "心", r: "마음 심" },
+  { h: "言", r: "말씀 언" },
+  { h: "貝", r: "조개 패" },
+  { h: "刀", r: "칼 도" },
+  { h: "雨", r: "비 우" },
+
+  { h: "休", r: "쉴 휴" },
+  { h: "林", r: "수풀 림" },
+  { h: "好", r: "좋아할 호" },
+  { h: "明", r: "밝을 명" },
+  { h: "炎", r: "불꽃 염" },
+  { h: "名", r: "이름 명" },
+  { h: "鳴", r: "울 명" },
+  { h: "男", r: "사내 남" },
+
+  { h: "休日", r: "휴일" },
+  { h: "名山", r: "명산" },
+
+  { h: "水 부수 氵", r: "물 수" },
+  { h: "人 부수 亻", r: "사람 인" },
+  { h: "刀 부수刂", r: "칼 도" },
+  { h: "手 부수 扌", r: "손 수" },
+  { h: "心 부수 忄, 㣺", r: "마음 심" },
+  { h: "火 부수 灬", r: "불 화" },
+  { h: "犬 부수 犭", r: "개 견" },
+  { h: "肉 부수  ⺼", r: "고기 육" },
+
+  { h: "江", r: "강 강" },
+  { h: "河", r: "물 하" },
+  { h: "海", r: "바다 해" },
+  { h: "洋", r: "큰바다 양" },
+
+  { h: "問", r: "물을 문" },
+  { h: "聞", r: "들을 문" },
+
+  { h: "雲", r: "구름 운" },
+  { h: "霜", r: "서리 상" },
+  { h: "電", r: "번개 전" },
+  { h: "露", r: "이슬 로" },
+
+  { h: "家族", r: "가족" },
+  { h: "夫婦", r: "부부" },
+  { h: "父母", r: "부모" },
+  { h: "祖父母", r: "조부모" },
+  { h: "子女", r: "자녀" },
+  { h: "兄弟", r: "형제" },
+  { h: "姉妹", r: "자매" },
+  { h: "男妹", r: "남매" },
+
+  { h: "家和萬事成", r: "가화만사성" },
+
+  { h: "日出", r: "일출" },
+  { h: "登校", r: "등교" },
+  { h: "敎室", r: "교실" },
+  { h: "學生", r: "학생" },
+  { h: "授業", r: "수업" },
+  { h: "給食", r: "급식" },
+  { h: "歸家", r: "귀가" },
+  { h: "敎科書", r: "교과서" },
+  { h: "時間表", r: "시간표" },
+
+  { h: "未來", r: "미래" },
+  { h: "希望", r: "희망" },
+  { h: "才能", r: "재능" },
+  { h: "個性", r: "개성" },
+  { h: "修身", r: "수신" },
+  { h: "成長", r: "성장" },
+  { h: "興味", r: "흥미" },
+  { h: "進路", r: "진로" },
+  { h: "能力", r: "능력" },
+
+  { h: "竹馬故友", r: "죽마고우" },
+  { h: "莫逆之友", r: "막역지우" },
+  { h: "朋友有信", r: "붕우유신" },
+  { h: "知己之友", r: "지기지우" },
+  { h: "知音", r: "지음" },
+  { h: "水魚之交", r: "수어지교" },
+  { h: "文房四友", r: "문방사우" },
+  { h: "管鮑之交", r: "관포지교" },
+  { h: "金石之交", r: "금석지교" },
+  { h: "友情", r: "우정" }
+];
+
+const READINGS = {
+  "漢": "한나라 한",
+  "字": "글자 자",
+  "文": "글월 문",
+  "姓": "성 성",
+  "名": "이름 명",
+  "新": "새 신",
+  "川": "내 천",
+  "中": "가운데 중",
+  "學": "배울 학",
+  "校": "학교 교",
+
+  "魚": "물고기 어",
+  "石": "돌 석",
+  "肉": "고기 육",
+  "讀": "읽을 독",
+  "書": "글 서",
+  "來": "올 래",
+  "日": "날 일",
+  "未": "아닐 미",
+  "安": "편안 안",
+  "只": "다만 지",
+  "今": "이제 금",
+  "光": "빛 광",
+  "合": "합할 합",
+  "成": "이룰 성",
+  "大": "클 대",
+  "韓": "한국 한",
+  "民": "백성 민",
+  "國": "나라 국",
+  "人": "사람 인",
+  "口": "입 구",
+  "門": "문 문",
+  "自": "스스로 자",
+  "己": "몸 기",
+  "身": "몸 신",
+  "入": "들 입",
+  "八": "여덟 팔",
+  "太": "클 태",
+  "犬": "개 견",
+  "已": "이미 이",
+  "巳": "뱀 사",
+
+  "月": "달 월",
+  "火": "불 화",
+  "水": "물 수",
+  "木": "나무 목",
+  "金": "쇠 금",
+  "土": "흙 토",
+
+  "牛": "소 우",
+  "羊": "양 양",
+  "馬": "말 마",
+  "鳥": "새 조",
+
+  "山": "뫼 산",
+  "耳": "귀 이",
+  "目": "눈 목",
+  "手": "손 수",
+  "足": "발 족",
+
+  "一": "한 일",
+  "二": "두 이",
+  "三": "석 삼",
+  "四": "넉 사",
+  "五": "다섯 오",
+  "六": "여섯 육",
+  "七": "일곱 칠",
+  "九": "아홉 구",
+  "十": "열 십",
+  "百": "일백 백",
+  "千": "일천 천",
+  "萬": "일만 만",
+
+  "上": "윗 상",
+  "下": "아래 하",
+  "本": "근본 본",
+  "末": "끝 말",
+  "左": "왼 좌",
+  "右": "오른 우",
+  "內": "안 내",
+  "外": "바깥 외",
+  "東": "동녘 동",
+  "西": "서녘 서",
+  "南": "남녘 남",
+  "北": "북녘 북",
+
+  "心": "마음 심",
+  "言": "말씀 언",
+  "貝": "조개 패",
+  "刀": "칼 도",
+  "雨": "비 우",
+
+  "休": "쉴 휴",
+  "林": "수풀 림",
+  "好": "좋아할 호",
+  "明": "밝을 명",
+  "炎": "불꽃 염",
+  "鳴": "울 명",
+  "男": "사내 남",
+
+  "江": "강 강",
+  "河": "물 하",
+  "海": "바다 해",
+  "洋": "큰바다 양",
+
+  "問": "물을 문",
+  "聞": "들을 문",
+
+  "雲": "구름 운",
+  "霜": "서리 상",
+  "電": "번개 전",
+  "露": "이슬 로",
+
+  "家": "집 가",
+  "族": "겨레 족",
+  "夫": "지아비 부",
+  "婦": "아내 부",
+  "父": "아버지 부",
+  "母": "어머니 모",
+  "祖": "할아비 조",
+  "子": "아들 자",
+  "女": "계집 녀",
+  "兄": "형 형",
+  "弟": "아우 제",
+  "姉": "손윗누이 자",
+  "妹": "누이 매",
+  "和": "화할 화",
+  "事": "일 사",
+
+  "出": "날 출",
+  "登": "오를 등",
+  "敎": "가르칠 교",
+  "室": "집 실",
+  "生": "날 생",
+  "授": "줄 수",
+  "業": "업 업",
+  "給": "줄 급",
+  "食": "밥 식",
+  "歸": "돌아갈 귀",
+  "科": "과목 과",
+  "時": "때 시",
+  "間": "사이 간",
+  "表": "겉 표",
+
+  "希": "바랄 희",
+  "望": "바랄 망",
+  "才": "재주 재",
+  "能": "능할 능",
+  "個": "낱 개",
+  "性": "성품 성",
+  "修": "닦을 수",
+  "長": "자랄 장",
+  "興": "흥할 흥",
+  "味": "맛 미",
+  "進": "나아갈 진",
+  "路": "길 로",
+  "力": "힘 력",
+
+  "竹": "대 죽",
+  "故": "옛 고",
+  "友": "벗 우",
+  "莫": "없을 막",
+  "逆": "거스를 역",
+  "之": "갈 지",
+  "朋": "벗 붕",
+  "有": "있을 유",
+  "信": "믿을 신",
+  "知": "알 지",
+  "音": "소리 음",
+  "交": "사귈 교",
+  "房": "방 방",
+  "管": "대롱 관",
+  "鮑": "절인 물고기 포",
+  "金": "쇠 금",
+  "情": "뜻 정"
+};
+
+let deck = [];
+let index = 0;
+let round = 0;
+
+function shuffle(array) {
+  const a = array.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeNewDeck() {
+  deck = shuffle(ORIGINAL_LIST);
+  index = 0;
+  round += 1;
+}
+
+function showCurrent() {
+  if (deck.length === 0) makeNewDeck();
+
+  document.getElementById("hanja").textContent = deck[index].h;
+  document.getElementById("reading").textContent = "";
+  document.getElementById("status").textContent = `${index + 1} / ${deck.length}`;
+  document.getElementById("roundInfo").textContent = `${round}회차 랜덤 순회 중`;
+  document.getElementById("hint").textContent =
+    index === deck.length - 1
+      ? "이번 회차 마지막 카드입니다"
+      : "읽기 버튼을 누르면 각 한자의 뜻이 나옵니다";
+}
+
+function nextCard() {
+  if (deck.length === 0) {
+    makeNewDeck();
+    showCurrent();
+    return;
+  }
+
+  if (index >= deck.length - 1) {
+    makeNewDeck();
+  } else {
+    index += 1;
+  }
+  showCurrent();
+}
+
+function reshuffle() {
+  makeNewDeck();
+  showCurrent();
+}
+
+function readCard() {
+  if (!deck.length) return;
+  const text = deck[index].h;
+
+  // 부수 항목: "水 부수 氵" 같은 경우는 부수 앞의 대표 한자만 읽기
+  if (text.includes("부수")) {
+    const firstChar = text.trim()[0];
+    document.getElementById("reading").textContent = READINGS[firstChar] || deck[index].r;
+    return;
+  }
+
+  // 한자만 추출
+  const chars = [...text].filter(ch => /[一-龥金]/.test(ch));
+
+  // 두 글자 이상이면 각 글자를 개별로 읽기
+  if (chars.length >= 2) {
+    const result = chars.map(ch => READINGS[ch] || ch).join(", ");
+    document.getElementById("reading").textContent = result;
+    return;
+  }
+
+  // 한 글자면 해당 읽기 표시
+  if (chars.length === 1) {
+    document.getElementById("reading").textContent = READINGS[chars[0]] || deck[index].r;
+    return;
+  }
+
+  // 예외 fallback
+  document.getElementById("reading").textContent = deck[index].r;
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
+    e.preventDefault();
+    nextCard();
+  }
+});
+
+makeNewDeck();
+showCurrent();
+</script>
+</body>
+</html>
