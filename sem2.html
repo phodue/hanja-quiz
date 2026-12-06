@@ -568,15 +568,11 @@ function el(tag, cls, text) {
 }
 
 function maxSteps(card) {
-  if (card.kind === "word") return charsOf(card.h).length >= 2 ? 3 : 2;
   return 1;
 }
 
 function readLabel(card) {
-  if (card.kind === "word") {
-    if (maxSteps(card) === 2) return ["훈음 보기", "뜻 보기", "처음부터"][step];
-    return ["독음 보기", "훈음 보기", "뜻 보기", "처음부터"][step];
-  }
+  if (card.kind === "word") return step === 0 ? "읽기" : "가리기";
   return step === 0 ? "정답 보기" : "가리기";
 }
 
@@ -620,7 +616,7 @@ function showCurrent() {
   document.getElementById("status").textContent = `${index + 1} / ${deck.length}`;
   document.getElementById("roundInfo").textContent = `${round}회차 랜덤 순회 중`;
   const tips = {
-    word: "독음 → 훈음 → 뜻 순서로 확인하세요",
+    word: "읽기를 누르면 독음·훈음·뜻이 나옵니다",
     char: "읽기를 누르면 훈음이 나옵니다",
     rev: "뜻을 보고 한자성어·단어를 떠올려 보세요",
     cycle: "답을 말해 본 뒤 정답을 확인하세요"
@@ -643,15 +639,15 @@ function readCard() {
 
   if (card.kind === "word") {
     const multi = charsOf(card.h).length >= 2;
-    const order = multi ? ["sound", "chars", "mean"] : ["chars", "mean"];
-    const part = order[step];
-    if (part === "sound") reading.appendChild(el("div", "r-sound", card.r));
-    if (part === "chars") {
-      const cs = charsOf(card.h);
-      reading.appendChild(el("div", multi ? "r-chars" : "r-sound", cs.map(ch => readingOf(ch, card)).join(", ")));
-      if (!multi && EXTRA[cs[0]]) reading.appendChild(el("div", "r-sub", EXTRA[cs[0]]));
+    const cs = charsOf(card.h);
+    if (multi) {
+      reading.appendChild(el("div", "r-sound", card.r));
+      reading.appendChild(el("div", "r-chars", cs.map(ch => readingOf(ch, card)).join(", ")));
+    } else {
+      reading.appendChild(el("div", "r-sound", readingOf(cs[0], card)));
+      if (EXTRA[cs[0]]) reading.appendChild(el("div", "r-sub", EXTRA[cs[0]]));
     }
-    if (part === "mean") reading.appendChild(el("div", "r-mean", card.m));
+    reading.appendChild(el("div", "r-mean", card.m));
   } else if (card.kind === "char") {
     reading.appendChild(el("div", "r-sound", READINGS[card.ch] || "?"));
     if (EXTRA[card.ch]) reading.appendChild(el("div", "r-sub", EXTRA[card.ch]));
