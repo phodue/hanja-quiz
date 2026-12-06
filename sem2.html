@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="한자카드">
+  <title>한자 카드 · 2학기</title>
+  <style>
+    :root {
+      --bg: #f7f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent2: #059669;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 760px;
+      min-height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.03em; }
+    h1 a { color: inherit; text-decoration: none; }
+    .status { color: var(--muted); font-size: 14px; white-space: nowrap; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.on { background: var(--text); border-color: var(--text); color: white; }
+    .modes .chip.on { background: var(--accent); border-color: var(--accent); }
+    .card {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.07);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      min-height: 52vh;
+      text-align: center;
+      position: relative;
+    }
+    .lesson {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .hanja {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Apple SD Gothic Neo", serif;
+      font-size: clamp(42px, 15vw, 108px);
+      font-weight: 800;
+      line-height: 1.2;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .hanja.long { font-size: clamp(30px, 8.5vw, 60px); }
+    .hanja.text {
+      font-family: inherit;
+      font-size: clamp(22px, 6vw, 34px);
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    .hint {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 15px;
+      min-height: 24px;
+      white-space: pre-line;
+    }
+    .reading {
+      margin-top: 14px;
+      color: var(--text);
+      min-height: 40px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .r-sound { font-size: clamp(24px, 6vw, 34px); font-weight: 800; word-break: keep-all; }
+    .r-chars { font-size: clamp(16px, 4.2vw, 21px); font-weight: 700; color: #374151; word-break: keep-all; }
+    .r-mean {
+      font-size: clamp(16px, 4.2vw, 20px);
+      font-weight: 600;
+      color: var(--accent2);
+      word-break: keep-all;
+      max-width: 34em;
+    }
+    .r-answer {
+      font-size: clamp(24px, 6vw, 36px);
+      font-weight: 800;
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Apple SD Gothic Neo", serif;
+      white-space: pre-line;
+    }
+    .r-sub { font-size: 16px; color: var(--muted); white-space: pre-line; }
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    button.b {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 16px;
+      padding: 15px 14px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .primary { background: var(--accent) !important; border-color: var(--accent) !important; color: white; }
+    .secondary { background: var(--accent2) !important; border-color: var(--accent2) !important; color: white; }
+    .small { font-size: 15px; font-weight: 700; text-align: center; color: var(--muted); }
+    @media (max-width: 430px) {
+      body { padding: 12px; }
+      .card { border-radius: 22px; padding: 18px; min-height: 52vh; }
+      .buttons { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+      button.b { font-size: 16px; padding: 14px 6px; }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1><a href="./">‹</a> 한자 카드 · 2학기</h1>
+      <div class="status" id="status"></div>
+    </header>
+
+    <nav class="chips modes" id="modes"></nav>
+    <nav class="chips" id="lessons"></nav>
+
+    <main class="card" onclick="nextCard()">
+      <div class="lesson" id="lesson"></div>
+      <div class="hanja" id="hanja"></div>
+      <div class="hint" id="hint"></div>
+      <div class="reading" id="reading"></div>
+    </main>
+
+    <section class="buttons">
+      <button class="b" onclick="reshuffle()">다시 섞기</button>
+      <button class="b secondary" id="readBtn" onclick="readCard()">읽기</button>
+      <button class="b primary" onclick="nextCard()">다음</button>
+    </section>
+
+    <div class="small" id="roundInfo"></div>
+  </div>
+
+<script>
+// ─────────────────────────────────────────────
+// 2학기 문제은행 (12~17과, 21~22과)
+//   h: 한자, r: 독음, m: 뜻, l: 과
+//   o: 이 단어 안에서만 다르게 읽는 글자 (예: 告 → 뵙고 청할 곡)
+// ─────────────────────────────────────────────
+const WORDS = [
+  // 12과
+  { l: 12, h: "教學相長", r: "교학상장", m: "가르치고 배우면서 스승과 제자가 서로 함께 성장함" },
+  { l: 12, h: "手不釋卷", r: "수불석권", m: "손에서 책을 놓지 않음. 늘 책을 가까이하여 부지런히 공부함" },
+  { l: 12, h: "晝耕夜讀", r: "주경야독", m: "낮에는 밭을 갈고 밤에는 글을 읽음. 어려운 여건 속에서도 꿋꿋이 공부함" },
+  { l: 12, h: "螢雪之功", r: "형설지공", m: "반딧불과 눈빛으로 글을 읽어 이룬 공. 고생하며 부지런히 공부하여 얻은 보람" },
+  { l: 12, h: "不恥下問", r: "불치하문", m: "자기보다 아랫사람에게 묻는 것을 부끄러워하지 않음" },
+  { l: 12, h: "刮目相對", r: "괄목상대", m: "눈을 비비고 상대를 다시 봄. 남의 학식이나 재주가 몰라볼 만큼 부쩍 늚" },
+  { l: 12, h: "反面教師", r: "반면교사", m: "다른 사람의 잘못된 말과 행동을 보고 거꾸로 깨달음을 얻음" },
+  { l: 12, h: "白首北面", r: "백수북면", m: "머리가 하얗게 센 사람이 북쪽을 향해 앉음(제자의 자리). 나이가 들어서도 스승에게 배움" },
+  { l: 12, h: "聞一知十", r: "문일지십", m: "하나를 들으면 열을 앎. 매우 총명함" },
+  { l: 12, h: "空冊", r: "공책", m: "글씨를 쓰지 않은 빈 책. 필기를 위해 매어 놓은 책" },
+  { l: 12, h: "別冊", r: "별책", m: "따로 엮어 만든 책" },
+  { l: 12, h: "古典", r: "고전", m: "오랫동안 널리 읽히고 모범이 될 만한 문학·예술 작품" },
+  { l: 12, h: "法典", r: "법전", m: "법을 체계적으로 엮어 놓은 책" },
+  { l: 12, h: "書", r: "글 서", m: "글, 책" },
+  { l: 12, h: "卷", r: "책 권", m: "책, 두루마리 (책을 세는 단위)" },
+  { l: 12, h: "冊", r: "책 책", m: "대쪽을 엮은 모양 → 책" },
+  { l: 12, h: "典", r: "법 전", m: "법, 책상 위에 올려놓은 귀한 책" },
+
+  // 13과
+  { l: 13, h: "結草報恩", r: "결초보은", m: "풀을 묶어 은혜를 갚음. 죽어서도 잊지 않고 은혜를 갚음" },
+  { l: 13, h: "四面楚歌", r: "사면초가", m: "사방에서 초나라 노래가 들림. 아무에게도 도움을 받지 못하는 외롭고 곤란한 처지" },
+  { l: 13, h: "漁父之利", r: "어부지리", m: "어부의 이익. 둘이 다투는 사이에 엉뚱한 제3자가 이익을 얻음" },
+  { l: 13, h: "朝三暮四", r: "조삼모사", m: "아침에 셋, 저녁에 넷. 눈앞의 차이만 알고 결과가 같음을 모름, 또는 간사한 꾀로 남을 속임" },
+  { l: 13, h: "咸興差使", r: "함흥차사", m: "함흥으로 보낸 차사. 심부름을 가서 소식이 없거나 돌아오지 않음" },
+  { l: 13, h: "鷄卵有骨", r: "계란유골", m: "달걀에도 뼈가 있음. 운이 나쁜 사람은 좋은 기회를 만나도 일이 잘 안 됨" },
+  { l: 13, h: "一片丹心", r: "일편단심", m: "한 조각 붉은 마음. 변치 않는 참된 마음" },
+  { l: 13, h: "甘呑苦吐", r: "감탄고토", m: "달면 삼키고 쓰면 뱉음. 자기 비위에 맞으면 취하고 맞지 않으면 버림" },
+  { l: 13, h: "杜門不出", r: "두문불출", m: "문을 닫고 나가지 않음. 집에만 있고 바깥출입을 하지 않음" },
+  { l: 13, h: "白眉", r: "백미", m: "흰 눈썹. 여럿 가운데 가장 뛰어난 사람이나 물건" },
+  { l: 13, h: "壓卷", r: "압권", m: "책(답안지) 중 가장 뛰어난 것. 여럿 가운데 가장 뛰어난 부분이나 작품" },
+  { l: 13, h: "群鷄一鶴", r: "군계일학", m: "닭 무리 속의 한 마리 학. 많은 사람 가운데 뛰어난 한 사람" },
+  { l: 13, h: "面目", r: "면목", m: "얼굴의 생김새. 남을 대할 만한 체면" },
+
+  // 14과
+  { l: 14, h: "吾鼻三尺", r: "오비삼척", m: "내 코가 석 자. 내 사정이 급해서 남을 돌볼 겨를이 없음" },
+  { l: 14, h: "坐井觀天", r: "좌정관천", m: "우물 속에 앉아 하늘을 봄. 보고 들은 것이 좁음 (우물 안 개구리)" },
+  { l: 14, h: "烏飛梨落", r: "오비이락", m: "까마귀 날자 배 떨어진다. 아무 관계 없는 일이 동시에 일어나 의심을 받음" },
+  { l: 14, h: "牛耳讀經", r: "우이독경", m: "쇠귀에 경 읽기. 아무리 가르치고 일러 주어도 알아듣지 못함" },
+  { l: 14, h: "目不識丁", r: "목불식정", m: "낫 놓고 기역 자도 모른다. 아주 무식함" },
+  { l: 14, h: "苦盡甘來", r: "고진감래", m: "쓴 것이 다하면 단 것이 옴. 고생 끝에 즐거움이 옴" },
+  { l: 14, h: "言飛千里", r: "언비천리", m: "말이 천 리를 날아감. 발 없는 말이 천 리 간다 (말을 조심해야 함)" },
+  { l: 14, h: "種豆得豆", r: "종두득두", m: "콩 심은 데 콩 난다. 원인에 따라 결과가 생김" },
+  { l: 14, h: "三歲之習, 至于八十.", r: "삼세지습, 지우팔십", m: "세 살 적 버릇이 여든까지 간다" },
+  { l: 14, h: "談虎虎至, 談人人至.", r: "담호호지, 담인인지", m: "호랑이를 말하면 호랑이가 오고, 사람을 말하면 그 사람이 온다 (호랑이도 제 말 하면 온다)" },
+
+  // 15과
+  { l: 15, h: "愚公移山", r: "우공이산", m: "우공이 산을 옮김. 어떤 일이든 끊임없이 노력하면 반드시 이룰 수 있음" },
+  { l: 15, h: "過猶不及", r: "과유불급", m: "지나침은 미치지 못함과 같음. 정도를 지나치면 모자란 것만 못함" },
+  { l: 15, h: "作心三日", r: "작심삼일", m: "단단히 먹은 마음이 사흘을 가지 못함" },
+  { l: 15, h: "初志一貫", r: "초지일관", m: "처음에 세운 뜻을 끝까지 밀고 나감" },
+  { l: 15, h: "多多益善", r: "다다익선", m: "많으면 많을수록 더욱 좋음" },
+  { l: 15, h: "有志竟成", r: "유지경성", m: "뜻이 있으면 마침내 이룸" },
+  { l: 15, h: "三思一言", r: "삼사일언", m: "세 번 생각하고 한 번 말함. 말을 신중하게 함" },
+  { l: 15, h: "無汗不成", r: "무한불성", m: "땀을 흘리지 않으면 이룰 수 없음. 노력 없이는 아무것도 이룰 수 없음" },
+  { l: 15, h: "好之者, 不如樂之者.", r: "호지자, 불여락지자", m: "좋아하는 사람은 즐기는 사람만 못하다", o: { "樂": "즐길 락" } },
+  { l: 15, h: "精神一到, 何事不成?", r: "정신일도, 하사불성", m: "정신을 한곳에 모으면 무슨 일인들 이루지 못하겠는가?" },
+  { l: 15, h: "見聞", r: "견문", m: "보고 들음. 보고 들어서 얻은 지식" },
+  { l: 15, h: "知識", r: "지식", m: "배우거나 경험하여 알게 된 내용" },
+
+  // 16과
+  { l: 16, h: "大器晩成", r: "대기만성", m: "큰 그릇은 늦게 이루어짐. 크게 될 사람은 늦게 이루어짐" },
+  { l: 16, h: "仁者無敵", r: "인자무적", m: "어진 사람에게는 적이 없음" },
+  { l: 16, h: "人百己千", r: "인백기천", m: "남이 백 번 하면 나는 천 번 함. 남보다 몇 배 더 노력함" },
+  { l: 16, h: "欲勝人者, 必先自勝.", r: "욕승인자, 필선자승", m: "남을 이기고자 하는 사람은 반드시 먼저 자신을 이겨야 한다" },
+  { l: 16, h: "不登高山, 不知天之高也.", r: "부등고산, 부지천지고야", m: "높은 산에 올라가 보지 않으면 하늘이 높은 줄을 알지 못한다" },
+  { l: 16, h: "思想", r: "사상", m: "생각. 사회·인생에 대한 일정한 생각이나 견해" },
+  { l: 16, h: "支持", r: "지지", m: "어떤 사람이나 의견에 찬성하여 힘을 보탬" },
+  { l: 16, h: "權力", r: "권력", m: "남을 복종시키거나 지배할 수 있는 힘" },
+  { l: 16, h: "尊重", r: "존중", m: "높이어 귀하게 대함" },
+  { l: 16, h: "平和", r: "평화", m: "전쟁이나 다툼 없이 평온함" },
+  { l: 16, h: "幸福", r: "행복", m: "생활에서 충분한 만족과 기쁨을 느끼는 상태" },
+  { l: 16, h: "座右銘", r: "좌우명", m: "자리 오른쪽에 새겨 두는 글. 늘 곁에 두고 가르침으로 삼는 말" },
+
+  // 17과
+  { l: 17, h: "天干", r: "천간", m: "10간. 甲乙丙丁戊己庚辛壬癸" },
+  { l: 17, h: "地支", r: "지지", m: "12지. 子丑寅卯辰巳午未申酉戌亥" },
+  { l: 17, h: "午前", r: "오전", m: "정오(낮 12시) 이전. 자정부터 정오까지" },
+  { l: 17, h: "午後", r: "오후", m: "정오(낮 12시) 이후. 정오부터 자정까지" },
+  { l: 17, h: "正午", r: "정오", m: "낮 12시. 午時(11~13시)의 한가운데" },
+  { l: 17, h: "子正", r: "자정", m: "밤 12시. 子時(23~1시)의 한가운데" },
+  { l: 17, h: "同甲", r: "동갑", m: "같은 갑자(나이). 나이가 같음" },
+  { l: 17, h: "回甲", r: "회갑", m: "태어난 해의 갑자가 다시 돌아옴. 61세(만 60세) 생일 (=환갑)" },
+
+  // 21과
+  { l: 21, h: "三省吾身", r: "삼성오신", m: "날마다 세 번(여러 번) 자신을 반성함" },
+  { l: 21, h: "克己復禮", r: "극기복례", m: "자기의 욕심을 이겨 내고 예의를 따름" },
+  { l: 21, h: "反求諸己", r: "반구저기", m: "잘못의 원인을 남이 아닌 자기에게서 찾음", o: { "諸": "어조사 저" } },
+  { l: 21, h: "他山之石", r: "타산지석", m: "다른 산의 나쁜 돌도 내 옥을 가는 데 쓰임. 남의 하찮은 언행도 자신을 닦는 데 도움이 됨" },
+  { l: 21, h: "吾日三省吾身.", r: "오일삼성오신", m: "나는 날마다 세 번 내 몸(자신)을 살핀다 (논어)" },
+  { l: 21, h: "不知足者, 富貴亦憂.", r: "부지족자, 부귀역우", m: "만족할 줄 모르는 사람은 부유하고 귀해도 또한 근심한다", o: { "足": "만족할 족" } },
+  { l: 21, h: "勤勉", r: "근면", m: "부지런히 일하며 힘씀" },
+  { l: 21, h: "指定", r: "지정", m: "가리키어 분명하게 정함" },
+  { l: 21, h: "省察", r: "성찰", m: "자기의 마음과 행동을 돌이켜 살핌" },
+  { l: 21, h: "反省", r: "반성", m: "자신의 말과 행동을 돌이켜 봄" },
+
+  // 22과
+  { l: 22, h: "父慈子孝", r: "부자자효", m: "부모는 자식에게 자애롭고, 자식은 부모에게 효도함" },
+  { l: 22, h: "兄友弟恭", r: "형우제공", m: "형은 아우를 사랑하고, 아우는 형을 공경함" },
+  { l: 22, h: "風樹之歎", r: "풍수지탄", m: "효도하려 할 때 이미 부모가 돌아가셔서 효도할 수 없는 슬픔" },
+  { l: 22, h: "反哺之孝", r: "반포지효", m: "까마귀 새끼가 자라 늙은 어미에게 먹이를 물어다 줌. 자식이 자라 부모의 은혜를 갚음" },
+  { l: 22, h: "出必告, 反必面.", r: "출필곡, 반필면", m: "나갈 때는 반드시 (부모님께) 아뢰고, 돌아오면 반드시 얼굴을 뵌다", o: { "告": "뵙고 청할 곡", "反": "돌아올 반" } },
+  { l: 22, h: "樹欲靜而風不止, 子欲養而親不待.", r: "수욕정이풍부지, 자욕양이친부대", m: "나무는 고요히 있고자 하나 바람이 그치지 않고, 자식은 봉양하고자 하나 부모는 기다려 주지 않는다", o: { "親": "어버이 친" } },
+  { l: 22, h: "孝道", r: "효도", m: "부모를 잘 섬기는 도리" },
+  { l: 22, h: "日常", r: "일상", m: "날마다 반복되는 생활" },
+  { l: 22, h: "感謝", r: "감사", m: "고마움을 느끼고 표현함" },
+  { l: 22, h: "尊敬", r: "존경", m: "남의 인격이나 행동을 받들어 공경함" },
+  { l: 22, h: "第一", r: "제일", m: "여럿 가운데 첫째. 가장 훌륭함" },
+  { l: 22, h: "重要", r: "중요", m: "귀중하고 꼭 필요함" },
+  { l: 22, h: "友愛", r: "우애", m: "형제나 친구 사이의 사랑과 정" }
+];
+
+// 개별 한자 훈음
+const READINGS = {
+  // 12과
+  "教": "가르칠 교", "敎": "가르칠 교", "學": "배울 학", "相": "서로 상", "長": "길 장",
+  "手": "손 수", "不": "아닐 불(부)", "釋": "풀 석", "卷": "책 권",
+  "晝": "낮 주", "耕": "밭 갈 경", "夜": "밤 야", "讀": "읽을 독",
+  "螢": "반딧불 형", "雪": "눈 설", "之": "갈 지(~의)", "功": "공 공",
+  "恥": "부끄러울 치", "下": "아래 하", "問": "물을 문",
+  "刮": "비빌 괄", "目": "눈 목", "對": "대할 대",
+  "反": "돌이킬 반", "面": "낯 면", "師": "스승 사",
+  "白": "흰 백", "首": "머리 수", "北": "북녘 북",
+  "聞": "들을 문", "一": "한 일", "知": "알 지", "十": "열 십",
+  "空": "빌 공", "冊": "책 책", "別": "다를 별", "古": "옛 고", "典": "법 전", "法": "법 법",
+  "書": "글 서",
+
+  // 13과
+  "結": "맺을 결", "草": "풀 초", "報": "갚을 보", "恩": "은혜 은",
+  "四": "넉 사", "楚": "초나라 초", "歌": "노래 가",
+  "漁": "고기 잡을 어", "父": "아비 부", "利": "이로울 리",
+  "朝": "아침 조", "三": "석 삼", "暮": "저물 모",
+  "咸": "다 함", "興": "일 흥", "差": "다를 차", "使": "부릴 사",
+  "鷄": "닭 계", "卵": "알 란", "有": "있을 유", "骨": "뼈 골",
+  "片": "조각 편", "丹": "붉을 단", "心": "마음 심",
+  "甘": "달 감", "呑": "삼킬 탄", "苦": "쓸 고", "吐": "토할 토",
+  "杜": "막을 두", "門": "문 문", "出": "날 출",
+  "眉": "눈썹 미", "壓": "누를 압",
+  "群": "무리 군", "鶴": "학 학",
+
+  // 14과
+  "吾": "나 오", "鼻": "코 비", "尺": "자 척",
+  "坐": "앉을 좌", "井": "우물 정", "觀": "볼 관", "天": "하늘 천",
+  "烏": "까마귀 오", "飛": "날 비", "梨": "배 리", "落": "떨어질 락",
+  "牛": "소 우", "耳": "귀 이", "經": "글 경",
+  "識": "알 식", "丁": "고무래 정",
+  "盡": "다할 진", "來": "올 래",
+  "言": "말씀 언", "千": "일천 천", "里": "마을 리",
+  "種": "씨 종", "豆": "콩 두", "得": "얻을 득",
+  "歲": "해 세", "習": "익힐 습", "至": "이를 지", "于": "어조사 우", "八": "여덟 팔",
+  "談": "말씀 담", "虎": "범 호", "人": "사람 인",
+
+  // 15과
+  "愚": "어리석을 우", "公": "공평할 공", "移": "옮길 이", "山": "뫼 산",
+  "過": "지날 과", "猶": "오히려 유", "及": "미칠 급",
+  "作": "지을 작", "日": "날 일",
+  "初": "처음 초", "志": "뜻 지", "貫": "꿸 관",
+  "多": "많을 다", "益": "더할 익", "善": "착할 선",
+  "竟": "마침내 경", "成": "이룰 성",
+  "思": "생각 사", "無": "없을 무", "汗": "땀 한",
+  "好": "좋을 호", "者": "사람 자", "如": "같을 여", "樂": "즐길 락",
+  "精": "정할 정", "神": "귀신 신", "到": "이를 도", "何": "어찌 하", "事": "일 사",
+  "見": "볼 견",
+
+  // 16과
+  "大": "큰 대", "器": "그릇 기", "晩": "늦을 만",
+  "仁": "어질 인", "敵": "원수 적",
+  "百": "일백 백", "己": "몸 기",
+  "欲": "하고자 할 욕", "勝": "이길 승", "必": "반드시 필", "先": "먼저 선", "自": "스스로 자",
+  "登": "오를 등", "高": "높을 고", "也": "어조사 야",
+  "想": "생각 상", "支": "지탱할 지", "持": "가질 지",
+  "權": "권세 권", "力": "힘 력", "尊": "높을 존", "重": "무거울 중",
+  "平": "평평할 평", "和": "화할 화", "幸": "다행 행", "福": "복 복",
+  "座": "자리 좌", "右": "오른 우", "銘": "새길 명",
+
+  // 17과 (10간 · 12지 및 단어)
+  "干": "방패 간", "地": "땅 지",
+  "甲": "갑옷 갑", "乙": "새 을", "丙": "남녘 병", "戊": "천간 무",
+  "庚": "별 경", "辛": "매울 신", "壬": "북방 임", "癸": "북방 계",
+  "子": "아들 자", "丑": "소 축", "寅": "범 인", "卯": "토끼 묘", "辰": "별 진", "巳": "뱀 사",
+  "午": "낮 오", "未": "아닐 미", "申": "납 신", "酉": "닭 유", "戌": "개 술", "亥": "돼지 해",
+  "前": "앞 전", "後": "뒤 후", "正": "바를 정", "同": "한가지 동", "回": "돌아올 회",
+
+  // 21과
+  "省": "살필 성", "身": "몸 신",
+  "克": "이길 극", "復": "회복할 복", "禮": "예도 례",
+  "求": "구할 구", "諸": "모두 제", "他": "다를 타", "石": "돌 석",
+  "足": "발 족", "富": "부자 부", "貴": "귀할 귀", "亦": "또 역", "憂": "근심 우",
+  "勤": "부지런할 근", "勉": "힘쓸 면", "指": "가리킬 지", "定": "정할 정", "察": "살필 찰",
+
+  // 22과
+  "慈": "사랑 자", "孝": "효도 효",
+  "兄": "형 형", "友": "벗 우", "弟": "아우 제", "恭": "공손할 공",
+  "風": "바람 풍", "樹": "나무 수", "歎": "탄식할 탄", "哺": "먹일 포",
+  "告": "고할 고", "靜": "고요할 정", "而": "말 이을 이", "止": "그칠 지",
+  "養": "기를 양", "親": "친할 친", "待": "기다릴 대",
+  "道": "길 도", "常": "항상 상", "感": "느낄 감", "謝": "사례할 사",
+  "敬": "공경 경", "第": "차례 제", "要": "요긴할 요", "愛": "사랑 애"
+};
+
+// 한 글자에 여러 음·뜻이 있는 경우 참고로 보여 줄 내용
+const EXTRA = {
+  "不": "ㄷ·ㅈ 앞에서는 '부'로 읽음 (不知 부지, 不登 부등)",
+  "省": "살필 성 / 덜 생",
+  "諸": "모두 제 / 어조사 저 (反求諸己 반구저기)",
+  "告": "고할 고 / 뵙고 청할 곡 (出必告 출필곡)",
+  "樂": "즐길 락 / 노래 악 / 좋아할 요",
+  "復": "회복할 복 / 다시 부",
+  "長": "길 장 / 어른 장",
+  "反": "돌이킬 반 / 돌아올 반",
+  "足": "발 족 / 만족할 족",
+  "子": "12지의 첫째 → 쥐",
+  "丑": "12지의 둘째 → 소",
+  "寅": "12지의 셋째 → 호랑이(범)",
+  "卯": "12지의 넷째 → 토끼  (※ 卵 알 란과 구별)",
+  "辰": "12지의 다섯째 → 용",
+  "巳": "12지의 여섯째 → 뱀  (※ 己 몸 기, 已 이미 이와 구별)",
+  "午": "12지의 일곱째 → 말",
+  "未": "12지의 여덟째 → 양",
+  "申": "12지의 아홉째 → 원숭이",
+  "酉": "12지의 열째 → 닭",
+  "戌": "12지의 열한째 → 개  (※ 戊 천간 무와 구별)",
+  "亥": "12지의 열두째 → 돼지",
+  "甲": "10간의 첫째", "乙": "10간의 둘째", "丙": "10간의 셋째", "丁": "10간의 넷째",
+  "戊": "10간의 다섯째  (※ 戌 개 술과 구별)", "己": "10간의 여섯째",
+  "庚": "10간의 일곱째", "辛": "10간의 여덟째", "壬": "10간의 아홉째", "癸": "10간의 열째"
+};
+
+// ─────────────────────────────────────────────
+// 17과 10간 · 12지 퀴즈 자동 생성
+// ─────────────────────────────────────────────
+const GAN = [
+  ["甲", "갑"], ["乙", "을"], ["丙", "병"], ["丁", "정"], ["戊", "무"],
+  ["己", "기"], ["庚", "경"], ["辛", "신"], ["壬", "임"], ["癸", "계"]
+];
+const JI = [
+  ["子", "자", "쥐", "23시~1시"], ["丑", "축", "소", "1시~3시"],
+  ["寅", "인", "호랑이(범)", "3시~5시"], ["卯", "묘", "토끼", "5시~7시"],
+  ["辰", "진", "용", "7시~9시"], ["巳", "사", "뱀", "9시~11시"],
+  ["午", "오", "말", "11시~13시"], ["未", "미", "양", "13시~15시"],
+  ["申", "신", "원숭이", "15시~17시"], ["酉", "유", "닭", "17시~19시"],
+  ["戌", "술", "개", "19시~21시"], ["亥", "해", "돼지", "21시~23시"]
+];
+const NTH = ["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째", "일곱째", "여덟째", "아홉째", "열째", "열한째", "열두째"];
+
+// 10간 · 12지 각 글자도 성어·단어 카드에 포함
+GAN.forEach((x, i) => WORDS.push({ l: 17, h: x[0], r: x[1], m: `10간(天干)의 ${NTH[i]} · ${x[1]}` }));
+JI.forEach((x, i) => WORDS.push({ l: 17, h: x[0], r: x[1], m: `12지(地支)의 ${NTH[i]} · ${x[1]} · ${x[2]}` }));
+
+function buildCycleQuiz() {
+  const q = [];
+  const g = (x) => `${x[0]} (${x[1]})`;
+  const ganAll = GAN.map(x => x[0]).join(" ");
+  const jiAll = JI.map(x => x[0]).join(" ");
+
+  // 전체 순서
+  q.push({ q: "10간(天干)을\n순서대로 쓰세요", a: ganAll, s: GAN.map(x => x[1]).join(" ") });
+  q.push({ q: "12지(地支)를\n순서대로 쓰세요", a: jiAll, s: JI.map(x => x[1]).join(" ") });
+  q.push({ q: "12지의 동물을\n순서대로 말하세요", a: JI.map(x => x[2].replace("(범)", "")).join(" · "), s: jiAll });
+  q.push({ q: "10간은 모두 몇 개?\n12지는 모두 몇 개?", a: "10간 10개, 12지 12개", s: "10 × 12 의 짝을 맞추면 60갑자" });
+
+  GAN.forEach((x, i) => {
+    // 글자 → 순서
+    q.push({ q: `${x[0]}\n10간 중 몇 번째?`, a: `${NTH[i]} (${i + 1}번째)`, s: `${x[0]} = ${x[1]} · ${READINGS[x[0]]}` });
+    // 순서 → 글자
+    q.push({ q: `10간의 ${NTH[i]} 글자는?`, a: g(x), s: READINGS[x[0]] });
+    // 음 → 글자
+    q.push({ q: `10간 중 '${x[1]}'에 해당하는 한자는?`, a: x[0], s: `10간의 ${NTH[i]}` });
+    // 다음 / 앞
+    if (i < GAN.length - 1) q.push({ q: `10간에서 ${x[0]} 다음은?`, a: g(GAN[i + 1]), s: ganAll });
+    if (i > 0) q.push({ q: `10간에서 ${x[0]} 바로 앞은?`, a: g(GAN[i - 1]), s: ganAll });
+  });
+
+  JI.forEach((x, i) => {
+    // 글자 → 순서
+    q.push({ q: `${x[0]}\n12지 중 몇 번째?`, a: `${NTH[i]} (${i + 1}번째)`, s: `${x[0]} = ${x[1]} · ${x[2]}` });
+    // 순서 → 글자
+    q.push({ q: `12지의 ${NTH[i]} 글자는?`, a: g(x), s: `동물: ${x[2]}` });
+    // 글자 → 동물
+    q.push({ q: `${x[0]}\n어떤 동물을 뜻할까?`, a: x[2], s: `${x[0]} (${x[1]}) · 12지의 ${NTH[i]}` });
+    // 동물 → 글자
+    q.push({ q: `12지에서 '${x[2].replace("(범)", "")}'를 뜻하는 글자는?`, a: g(x), s: `12지의 ${NTH[i]}` });
+    // 동물 → 순서
+    q.push({ q: `12지에서 '${x[2].replace("(범)", "")}'는 몇 번째?`, a: `${NTH[i]} (${i + 1}번째)`, s: `${x[0]} (${x[1]})` });
+    // 음 → 글자
+    q.push({ q: `12지 중 '${x[1]}'에 해당하는 한자는?`, a: x[0], s: `${x[2]} · 12지의 ${NTH[i]}` });
+    // 다음 / 앞
+    if (i < JI.length - 1) q.push({ q: `12지에서 ${x[0]}(${x[2].replace("(범)", "")}) 다음은?`, a: `${g(JI[i + 1])} · ${JI[i + 1][2]}`, s: jiAll });
+    if (i > 0) q.push({ q: `12지에서 ${x[0]}(${x[2].replace("(범)", "")}) 바로 앞은?`, a: `${g(JI[i - 1])} · ${JI[i - 1][2]}`, s: jiAll });
+    // 시각
+    q.push({ q: `${x[0]}時(${x[1]}시)는\n몇 시부터 몇 시까지?`, a: x[3], s: `하루 24시간을 12지로 2시간씩 나눔` });
+  });
+
+  // 순환 · 시각 · 단어 연결
+  q.push({ q: "10간에서 癸 다음은\n다시 무엇으로 돌아갈까?", a: "甲 (갑)", s: "10간은 甲부터 다시 반복" });
+  q.push({ q: "12지에서 亥(돼지) 다음은\n다시 무엇으로 돌아갈까?", a: "子 (자) · 쥐", s: "12지는 子부터 다시 반복" });
+  q.push({ q: "正午(정오)는 몇 시?\n어느 지지와 관련 있을까?", a: "낮 12시 · 午 (말)", s: "午時(11~13시)의 한가운데" });
+  q.push({ q: "子正(자정)은 몇 시?\n어느 지지와 관련 있을까?", a: "밤 12시 · 子 (쥐)", s: "子時(23~1시)의 한가운데" });
+  q.push({ q: "午前 / 午後의 기준이 되는\n지지는?", a: "午 (오) · 말", s: "午前 = 정오 이전, 午後 = 정오 이후" });
+  q.push({ q: "60갑자의 첫 번째는?", a: "甲子 (갑자)", s: "10간 첫째 甲 + 12지 첫째 子" });
+  q.push({ q: "回甲(회갑)은 몇 세?", a: "61세 (만 60세)", s: "60갑자를 한 바퀴 돌아 태어난 해의 갑자가 돌아옴" });
+  q.push({ q: "同甲(동갑)의 뜻은?", a: "나이가 같음", s: "같은 갑자(해)에 태어남" });
+  q.push({ q: "戊 와 戌 을 구별하세요", a: "戊 = 천간 무 (10간 다섯째)\n戌 = 개 술 (12지 열한째)", s: "" });
+  q.push({ q: "己 · 已 · 巳 를 구별하세요", a: "己 = 몸 기 (10간 여섯째)\n已 = 이미 이\n巳 = 뱀 사 (12지 여섯째)", s: "" });
+  q.push({ q: "卯 와 卵 을 구별하세요", a: "卯 = 토끼 묘 (12지 넷째)\n卵 = 알 란 (鷄卵有骨)", s: "" });
+  return q;
+}
+const CYCLE_QUIZ = buildCycleQuiz();
+
+// ─────────────────────────────────────────────
+// 화면 / 상태
+// ─────────────────────────────────────────────
+const LESSONS = [12, 13, 14, 15, 16, 17, 21, 22];
+const MODES = [
+  { id: "word", label: "성어·단어" },
+  { id: "char", label: "개별 한자" },
+  { id: "rev", label: "뜻→성어" },
+  { id: "cycle", label: "10간·12지" }
+];
+const HAN = /\p{Script=Han}/u;
+
+let mode = "word";
+let lessonSel = new Set(LESSONS);
+let deck = [];
+let index = 0;
+let round = 0;
+let step = 0;
+
+function charsOf(text) { return [...text].filter(ch => HAN.test(ch)); }
+
+function readingOf(ch, word) {
+  if (word && word.o && word.o[ch]) return word.o[ch];
+  return READINGS[ch] || ch;
+}
+
+// 개별 한자 카드: 모든 단어에 나오는 모든 글자
+function buildCharCards() {
+  const map = new Map();
+  WORDS.forEach(w => {
+    charsOf(w.h).forEach(ch => {
+      if (!map.has(ch)) map.set(ch, { ch, l: w.l, ls: new Set(), ex: [] });
+      const it = map.get(ch);
+      it.ls.add(w.l);
+      if (!it.ex.includes(w.h) && it.ex.length < 4) it.ex.push(w.h);
+    });
+  });
+  return [...map.values()];
+}
+const CHAR_CARDS = buildCharCards();
+
+function currentList() {
+  if (mode === "cycle") return CYCLE_QUIZ.map(x => ({ kind: "cycle", ...x }));
+  if (mode === "char") return CHAR_CARDS.filter(c => [...c.ls].some(n => lessonSel.has(n))).map(c => ({ kind: "char", ...c }));
+  if (mode === "rev") return WORDS.filter(w => lessonSel.has(w.l) && charsOf(w.h).length >= 2).map(w => ({ kind: "rev", ...w }));
+  return WORDS.filter(w => lessonSel.has(w.l)).map(w => ({ kind: "word", ...w }));
+}
+
+function shuffle(array) {
+  const a = array.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeNewDeck() {
+  deck = shuffle(currentList());
+  index = 0;
+  round += 1;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function maxSteps(card) {
+  if (card.kind === "word") return charsOf(card.h).length >= 2 ? 3 : 2;
+  return 1;
+}
+
+function readLabel(card) {
+  if (card.kind === "word") {
+    if (maxSteps(card) === 2) return ["훈음 보기", "뜻 보기", "처음부터"][step];
+    return ["독음 보기", "훈음 보기", "뜻 보기", "처음부터"][step];
+  }
+  return step === 0 ? "정답 보기" : "가리기";
+}
+
+function showCurrent() {
+  const hanja = document.getElementById("hanja");
+  const reading = document.getElementById("reading");
+  const hint = document.getElementById("hint");
+  document.getElementById("modes").querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.dataset.id === mode));
+  document.getElementById("lessons").style.display = mode === "cycle" ? "none" : "";
+  document.getElementById("lessons").querySelectorAll(".chip").forEach(b => {
+    b.classList.toggle("on", b.dataset.id === "all" ? lessonSel.size === LESSONS.length : (lessonSel.size !== LESSONS.length && lessonSel.has(+b.dataset.id)));
+  });
+
+  if (!deck.length) {
+    hanja.textContent = "";
+    reading.innerHTML = "";
+    hint.textContent = "선택한 과에 카드가 없습니다";
+    document.getElementById("status").textContent = "0 / 0";
+    return;
+  }
+
+  const card = deck[index];
+  step = 0;
+  reading.innerHTML = "";
+  hanja.className = "hanja";
+  document.getElementById("lesson").textContent = card.kind === "cycle" ? "17과 · 10간 12지" : `${card.l}과`;
+
+  if (card.kind === "word") {
+    hanja.textContent = card.h;
+    if (card.h.length > 5) hanja.classList.add("long");
+  } else if (card.kind === "char") {
+    hanja.textContent = card.ch;
+  } else if (card.kind === "rev") {
+    hanja.textContent = card.m;
+    hanja.classList.add("text");
+  } else {
+    hanja.textContent = card.q;
+    hanja.classList.add("text");
+  }
+
+  document.getElementById("status").textContent = `${index + 1} / ${deck.length}`;
+  document.getElementById("roundInfo").textContent = `${round}회차 랜덤 순회 중`;
+  const tips = {
+    word: "독음 → 훈음 → 뜻 순서로 확인하세요",
+    char: "읽기를 누르면 훈음이 나옵니다",
+    rev: "뜻을 보고 한자성어·단어를 떠올려 보세요",
+    cycle: "답을 말해 본 뒤 정답을 확인하세요"
+  };
+  hint.textContent = index === deck.length - 1 ? "이번 회차 마지막 카드입니다" : tips[card.kind];
+  document.getElementById("readBtn").textContent = readLabel(card);
+}
+
+function readCard() {
+  if (!deck.length) return;
+  const card = deck[index];
+  const reading = document.getElementById("reading");
+
+  if (step >= maxSteps(card)) {
+    step = 0;
+    reading.innerHTML = "";
+    document.getElementById("readBtn").textContent = readLabel(card);
+    return;
+  }
+
+  if (card.kind === "word") {
+    const multi = charsOf(card.h).length >= 2;
+    const order = multi ? ["sound", "chars", "mean"] : ["chars", "mean"];
+    const part = order[step];
+    if (part === "sound") reading.appendChild(el("div", "r-sound", card.r));
+    if (part === "chars") {
+      const cs = charsOf(card.h);
+      reading.appendChild(el("div", multi ? "r-chars" : "r-sound", cs.map(ch => readingOf(ch, card)).join(", ")));
+      if (!multi && EXTRA[cs[0]]) reading.appendChild(el("div", "r-sub", EXTRA[cs[0]]));
+    }
+    if (part === "mean") reading.appendChild(el("div", "r-mean", card.m));
+  } else if (card.kind === "char") {
+    reading.appendChild(el("div", "r-sound", READINGS[card.ch] || "?"));
+    if (EXTRA[card.ch]) reading.appendChild(el("div", "r-sub", EXTRA[card.ch]));
+    reading.appendChild(el("div", "r-chars", "예) " + card.ex.join("  ·  ")));
+  } else if (card.kind === "rev") {
+    reading.appendChild(el("div", "r-answer", card.h));
+    reading.appendChild(el("div", "r-sound", card.r));
+    reading.appendChild(el("div", "r-chars", charsOf(card.h).map(ch => readingOf(ch, card)).join(", ")));
+  } else {
+    reading.appendChild(el("div", "r-answer", card.a));
+    if (card.s) reading.appendChild(el("div", "r-sub", card.s));
+  }
+  step += 1;
+  document.getElementById("readBtn").textContent = readLabel(card);
+}
+
+function nextCard() {
+  if (!deck.length) { makeNewDeck(); showCurrent(); return; }
+  if (index >= deck.length - 1) makeNewDeck();
+  else index += 1;
+  showCurrent();
+}
+
+function reshuffle() {
+  makeNewDeck();
+  showCurrent();
+}
+
+function setMode(id) {
+  mode = id;
+  round = 0;
+  makeNewDeck();
+  showCurrent();
+}
+
+function toggleLesson(id) {
+  if (id === "all") lessonSel = new Set(LESSONS);
+  else if (lessonSel.size === LESSONS.length) lessonSel = new Set([id]);
+  else if (lessonSel.has(id)) { lessonSel.delete(id); if (!lessonSel.size) lessonSel = new Set(LESSONS); }
+  else lessonSel.add(id);
+  round = 0;
+  makeNewDeck();
+  showCurrent();
+}
+
+function buildNav() {
+  const m = document.getElementById("modes");
+  MODES.forEach(x => {
+    const b = el("button", "chip", x.label);
+    b.dataset.id = x.id;
+    b.onclick = () => setMode(x.id);
+    m.appendChild(b);
+  });
+  const l = document.getElementById("lessons");
+  const all = el("button", "chip", "전체");
+  all.dataset.id = "all";
+  all.onclick = () => toggleLesson("all");
+  l.appendChild(all);
+  LESSONS.forEach(n => {
+    const b = el("button", "chip", `${n}과`);
+    b.dataset.id = String(n);
+    b.onclick = () => toggleLesson(n);
+    l.appendChild(b);
+  });
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
+    e.preventDefault();
+    nextCard();
+  } else if (e.key === "ArrowDown" || e.key.toLowerCase() === "r") {
+    e.preventDefault();
+    readCard();
+  }
+});
+
+buildNav();
+makeNewDeck();
+showCurrent();
+</script>
+</body>
+</html>
